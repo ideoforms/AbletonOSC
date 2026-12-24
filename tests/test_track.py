@@ -107,3 +107,20 @@ def test_track_listen_playing_slot_index(client):
 
     for track_id, clip_id in itertools.product((0, 1), (0, 1)):
         client.send_message("/live/clip_slot/delete_clip", (track_id, clip_id))
+
+#--------------------------------------------------------------------------------
+# Test track properties - listeners are removed on reload
+#--------------------------------------------------------------------------------
+
+def test_track_volume_listener_reload(client):
+    track_id = 2
+    client.send_message("/live/track/start_listen/volume", [track_id])
+    wait_one_tick()
+    client.send_message("/live/api/reload")
+    wait_one_tick()
+    client.send_message("/live/track/set/volume", [track_id, 0.5])
+    with pytest.raises(RuntimeError):
+        client.await_message("/live/track/get/volume", TICK_DURATION * 2)
+    assert client.query("/live/track/get/volume", [track_id]) == (track_id, 0.5)
+    client.send_message("/live/track/set/volume", [track_id, 1.0])
+    wait_one_tick()

@@ -257,6 +257,7 @@ class TrackHandler(AbletonOSCHandler):
 
         parameter_object.add_value_listener(property_changed_callback)
         self.listener_functions[listener_key] = property_changed_callback
+        self.listener_objects[listener_key] = parameter_object
         #--------------------------------------------------------------------------------
         # Immediately send the current value
         #--------------------------------------------------------------------------------
@@ -270,5 +271,6 @@ class TrackHandler(AbletonOSCHandler):
             listener_function = self.listener_functions[listener_key]
             parameter_object.remove_value_listener(listener_function)
             del self.listener_functions[listener_key]
+            del self.listener_objects[listener_key]
         else:
             self.logger.warning("No listener function found for property: %s (%s)" % (prop, str(params)))

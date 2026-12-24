@@ -1,6 +1,7 @@
 from ableton.v2.control_surface.component import Component
 from typing import Optional, Tuple, Any
 import logging
+import Live
 from .osc_server import OSCServer
 
 class AbletonOSCHandler(Component):
@@ -89,7 +90,14 @@ class AbletonOSCHandler(Component):
         if listener_key in self.listener_functions:
             self.logger.info("Removing listener for %s %s, property %s" % (self.class_identifier, str(params), prop))
             listener_function = self.listener_functions[listener_key]
-            remove_listener_function_name = "remove_%s_listener" % prop
+            #--------------------------------------------------------------------------------
+            # Mixer and device parameters are DeviceParameter objects, which are listened to
+            # via their value property.
+            #--------------------------------------------------------------------------------
+            if isinstance(target, Live.DeviceParameter.DeviceParameter):
+                remove_listener_function_name = "remove_value_listener"
+            else:
+                remove_listener_function_name = "remove_%s_listener" % prop
             remove_listener_function = getattr(target, remove_listener_function_name)
             try:
                 remove_listener_function(listener_function)

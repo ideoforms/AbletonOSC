@@ -112,6 +112,7 @@ class DeviceHandler(AbletonOSCHandler):
             self.logger.info("Adding listener for %s %s, property: %s" % ('device parameter', str(params), 'value'))
             device.parameters[params[2]].add_value_listener(property_changed_callback)
             self.listener_functions[listener_key] = property_changed_callback
+            self.listener_objects[listener_key] = device.parameters[params[2]]
 
             property_changed_callback()
 
@@ -122,6 +123,7 @@ class DeviceHandler(AbletonOSCHandler):
                 listener_function = self.listener_functions[listener_key]
                 device.parameters[params[2]].remove_value_listener(listener_function)
                 del self.listener_functions[listener_key]
+                del self.listener_objects[listener_key]
             else:
                 self.logger.warning("No listener function found for property: %s (%s)" % (prop, str(params)))
 

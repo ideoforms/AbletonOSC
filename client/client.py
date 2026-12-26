@@ -15,6 +15,12 @@ LOCAL_PORT = 11001
 #--------------------------------------------------------------------------------
 TICK_DURATION = 0.150
 
+#--------------------------------------------------------------------------------
+# Live can take several ticks to reply when it is busy, e.g. after a track has been
+# added. Waiting ends as soon as the reply arrives, so this only delays failures.
+#--------------------------------------------------------------------------------
+REPLY_TIMEOUT = 1.0
+
 class AbletonOSCClient:
     def __init__(self, hostname="127.0.0.1", port=REMOTE_PORT, client_port=LOCAL_PORT):
         """
@@ -100,7 +106,7 @@ class AbletonOSCClient:
 
     def await_message(self,
                       address: str,
-                      timeout: float = TICK_DURATION):
+                      timeout: float = REPLY_TIMEOUT):
         """
         Awaits a reply from the given `address`, and optionally asserts that the function `fn`
         returns True when called with the returned OSC parameters.
@@ -135,7 +141,7 @@ class AbletonOSCClient:
     def query(self,
               address: str,
               params: tuple = (),
-              timeout: float = TICK_DURATION):
+              timeout: float = REPLY_TIMEOUT):
         rv = None
         _event = threading.Event()
 

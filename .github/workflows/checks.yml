@@ -14,3 +14,14 @@ jobs:
       - run: >
           pipx run ruff==0.17.8 check --isolated --output-format github --target-version py37
           --select F --ignore F401,F811,F841 --exclude pythonosc .
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11" # as in Live 12
+      - run: pip install pytest
+      - run: python tests/fake_live.py

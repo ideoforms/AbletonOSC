@@ -15,7 +15,7 @@ class Manager(ControlSurface):
     def __init__(self, c_instance):
         ControlSurface.__init__(self, c_instance)
 
-        self.log_level = "info"
+        self.log_level = "warning"
 
         self.handlers = []
         self.midi_mappings = {}
@@ -45,7 +45,7 @@ class Manager(ControlSurface):
             os.mkdir(log_dir, 0o755)
         log_path = os.path.join(log_dir, "abletonosc.log")
         self.log_file_handler = logging.FileHandler(log_path)
-        self.log_file_handler.setLevel(self.log_level.upper())
+        self.apply_log_level()
         formatter = logging.Formatter('(%(asctime)s) [%(levelname)s] %(message)s')
         self.log_file_handler.setFormatter(formatter)
         logger.addHandler(self.log_file_handler)
@@ -63,6 +63,14 @@ class Manager(ControlSurface):
         self.live_osc_error_handler.setLevel(logging.ERROR)
         logger.addHandler(self.live_osc_error_handler)
 
+    def apply_log_level(self):
+        """
+        Set the level on the logger too: Live writes everything that it lets through
+        to its own Log.txt. ERROR always passes, because /live/error is sent from it.
+        """
+        self.log_file_handler.setLevel(self.log_level.upper())
+        logger.setLevel(min(self.log_file_handler.level, logging.ERROR))
+
     def stop_logging(self):
         logger.removeHandler(self.log_file_handler)
         logger.removeHandler(self.live_osc_error_handler)
@@ -79,7 +87,7 @@ class Manager(ControlSurface):
             log_level = params[0]
             assert log_level in ("debug", "info", "warning", "error", "critical")
             self.log_level = log_level
-            self.log_file_handler.setLevel(self.log_level.upper())
+            self.apply_log_level()
         def show_message_callback(params):
             self.show_message(params[0])
 

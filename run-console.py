@@ -19,7 +19,7 @@ except ImportError:
     else:
         raise
 
-from client import AbletonOSCClient
+from client import AbletonOSCClient, TICK_DURATION
 
 class LiveAPICompleter:
     def __init__(self, commands):
@@ -330,7 +330,7 @@ def main(args):
                     pass
             params.append(part)
         try:
-            rv = client.query(command, params)
+            rv = client.query(command, params, timeout=TICK_DURATION)
             rv = ", ".join(str(part) for part in rv)
             print(rv)
         except RuntimeError:

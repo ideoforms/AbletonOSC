@@ -19,6 +19,8 @@ def _create_test_clips(client):
     client.send_message("/live/track/set/arm", [audio_track_id, True])
     client.send_message("/live/clip_slot/fire", [audio_track_id, audio_clip_id])
     wait_one_tick()
+    wait_one_tick()
+    wait_one_tick()
     client.send_message("/live/song/stop_playing")
     client.send_message("/live/song/stop_all_clips")
     client.send_message("/live/track/set/arm", [audio_track_id, False])

@@ -1,4 +1,8 @@
 from . import client, wait_one_tick, TICK_DURATION
+from ..client.client import REMOTE_PORT
+from pythonosc.udp_client import SimpleUDPClient
+import pytest
+import time
 
 #--------------------------------------------------------------------------------
 # Test song start/stop
@@ -197,3 +201,48 @@ def test_song_undo_redo(client):
     wait_one_tick()
     assert client.query("/live/song/get/num_scenes") == (9,)
     client.send_message("/live/song/delete_scene", [8])
+
+#--------------------------------------------------------------------------------
+# Test listening from two clients
+#--------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("prop", ["tempo", "beat"])
+def test_song_listen_two_clients(client, prop):
+    #--------------------------------------------------------------------------------
+    # AbletonOSC tells clients apart by their IP. Updates for both arrive at the same port here.
+    #--------------------------------------------------------------------------------
+    other_client = SimpleUDPClient("127.0.0.1", REMOTE_PORT)
+    try:
+        other_client._sock.bind(("127.0.0.2", 0))
+    except OSError:
+        pytest.skip("Needs a second local IP, which macOS doesn't have by default")
+
+    def count_updates():
+        updates.clear()
+        if prop == "tempo":
+            client.send_message("/live/song/set/tempo", [130.0])
+            wait_one_tick()
+            client.send_message("/live/song/set/tempo", [120.0])
+            wait_one_tick()
+            return len(updates) / 2
+        client.send_message("/live/song/start_playing")
+        time.sleep(1.25) # Beats 0, 1 and 2 at 120 bpm
+        client.send_message("/live/song/stop_playing")
+        wait_one_tick()
+        return max(updates.count(beat) for beat in updates) if updates else 0
+
+    updates = []
+    client.set_handler("/live/song/get/%s" % prop, lambda address, params: updates.append(params))
+    client.send_message("/live/song/start_listen/%s" % prop)
+    other_client.send_message("/live/song/start_listen/%s" % prop, ())
+    wait_one_tick()
+    assert count_updates() == 2
+
+    other_client.send_message("/live/song/stop_listen/%s" % prop, ())
+    wait_one_tick()
+    assert count_updates() == 1
+
+    client.send_message("/live/song/stop_listen/%s" % prop)
+    wait_one_tick()
+    assert count_updates() == 0
+    client.remove_handler("/live/song/get/%s" % prop)

@@ -34,6 +34,8 @@ same IP as the originating message. When querying properties, OSC wildcard patte
 Listeners for tracks, clips, clip slots, device parameters and scenes belong to an index. When tracks or scenes are added, deleted or moved,
 each listener switches to the object that is at its index now, and sends the new value.
 
+Several clients can listen at the same time, if they have different IPs. Each client gets the updates for the listeners that it started, until it stops them.
+
 ## Application API
 
 <details>

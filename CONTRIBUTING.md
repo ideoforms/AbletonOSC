@@ -14,6 +14,8 @@ To run unit tests, `pip3 install pytest`, start Live, change to the `AbletonOSC`
 pytest
 ```
 
+GitHub runs the same tests for each pull request, with a stand-in for the parts of Live that they use. To do this yourself, quit Live and run `python3 tests/fake_live.py`. It can't tell whether something works in Live itself, so please run the tests in Live too.
+
 ## Live reloading
 
 AbletonOSC supports dynamic reloading of the handler code modules so that it's not necessary to restart Live each time the code is modified.

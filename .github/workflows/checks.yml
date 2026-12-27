@@ -1,0 +1,27 @@
+name: Checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Only finds mistakes such as undefined names, or syntax that is too new for Live 11. No style rules.
+      - run: >
+          pipx run ruff==0.17.8 check --isolated --output-format github --target-version py37
+          --select F --ignore F401,F811,F841 --exclude pythonosc .
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11" # as in Live 12
+      - run: pip install pytest
+      - run: python tests/fake_live.py

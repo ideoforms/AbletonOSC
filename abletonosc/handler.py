@@ -45,6 +45,20 @@ class AbletonOSCHandler(Component):
         self.logger.info("Getting property for %s: %s = %s" % (self.class_identifier, prop, value))
         return (value, *params)
 
+    def _find_target(self, prop, params: Tuple):
+        """
+        Returns the object that the listener with these `params` should listen to now.
+        Overridden by handlers whose `params` contain the index of a track or scene.
+        """
+        return self.listener_objects[(prop, params)]
+
+    def _get_listener_property(self, target, prop) -> str:
+        #--------------------------------------------------------------------------------
+        # Mixer and device parameters are DeviceParameter objects, which are listened to
+        # via their value property.
+        #--------------------------------------------------------------------------------
+        return "value" if isinstance(target, Live.DeviceParameter.DeviceParameter) else prop
+
     def _start_listen(self, target, prop, params: Optional[Tuple] = (), getter = None) -> None:
         """
         Start listening for the property named `prop` on the Live object `target`.
@@ -59,9 +73,12 @@ class AbletonOSCHandler(Component):
             params:
             getter:
         """
+        listener_key = (prop, tuple(params))
+
         def property_changed_callback():
             if getter is None:
-                value = getattr(target, prop)
+                target = self.listener_objects[listener_key]
+                value = getattr(target, self._get_listener_property(target, prop))
             else:
                 value = getter(params)
             if type(value) is not tuple:
@@ -70,14 +87,11 @@ class AbletonOSCHandler(Component):
             osc_address = "/live/%s/get/%s" % (self.class_identifier, prop)
             self.osc_server.send(osc_address, (*params, *value,))
 
-        listener_key = (prop, tuple(params))
         if listener_key in self.listener_functions:
             self._stop_listen(target, prop, params)
 
         self.logger.info("Adding listener for %s %s, property: %s" % (self.class_identifier, str(params), prop))
-        add_listener_function_name = "add_%s_listener" % prop
-        add_listener_function = getattr(target, add_listener_function_name)
-        add_listener_function(property_changed_callback)
+        self._add_listener(target, prop, property_changed_callback)
         self.listener_functions[listener_key] = property_changed_callback
         self.listener_objects[listener_key] = target
         #--------------------------------------------------------------------------------
@@ -89,30 +103,53 @@ class AbletonOSCHandler(Component):
         listener_key = (prop, tuple(params))
         if listener_key in self.listener_functions:
             self.logger.info("Removing listener for %s %s, property %s" % (self.class_identifier, str(params), prop))
-            listener_function = self.listener_functions[listener_key]
-            #--------------------------------------------------------------------------------
-            # Mixer and device parameters are DeviceParameter objects, which are listened to
-            # via their value property.
-            #--------------------------------------------------------------------------------
-            if isinstance(target, Live.DeviceParameter.DeviceParameter):
-                remove_listener_function_name = "remove_value_listener"
-            else:
-                remove_listener_function_name = "remove_%s_listener" % prop
-            remove_listener_function = getattr(target, remove_listener_function_name)
-            try:
-                remove_listener_function(listener_function)
-            except Exception as e:
-                #--------------------------------------------------------------------------------
-                # This exception may be thrown when an observer is no longer connected --
-                # e.g., when trying to stop listening for a clip property of a clip that has been deleted.
-                # Ignore as it is benign.
-                #--------------------------------------------------------------------------------
-                self.logger.info("Exception whilst removing listener (likely benign): %s" % e)
-
+            self._remove_listener(self.listener_objects[listener_key], prop, self.listener_functions[listener_key])
             del self.listener_functions[listener_key]
             del self.listener_objects[listener_key]
         else:
             self.logger.warning("No listener function found for property: %s (%s)" % (prop, str(params)))
+
+    def _add_listener(self, target, prop, listener_function) -> None:
+        getattr(target, "add_%s_listener" % self._get_listener_property(target, prop))(listener_function)
+
+    def _remove_listener(self, target, prop, listener_function) -> None:
+        try:
+            getattr(target, "remove_%s_listener" % self._get_listener_property(target, prop))(listener_function)
+        except Exception as e:
+            #--------------------------------------------------------------------------------
+            # This exception may be thrown when an observer is no longer connected --
+            # e.g., when trying to stop listening for a clip property of a clip that has been deleted.
+            # Ignore as it is benign.
+            #--------------------------------------------------------------------------------
+            self.logger.info("Exception whilst removing listener (likely benign): %s" % e)
+
+    def move_listeners(self) -> None:
+        """
+        Called when tracks or scenes have been added, deleted or moved.
+
+        A listener belongs to an index, not to the object that was there when it was started.
+        Move each listener to the object that is at its index now, and send the new value.
+        """
+        for listener_key, listener_function in list(self.listener_functions.items()):
+            prop, params = listener_key
+            old_target = self.listener_objects[listener_key]
+            try:
+                target = self._find_target(prop, params)
+            except IndexError:
+                # Nothing at this index now. Keep the listener, in case there is again later (e.g. after an undo).
+                target = None
+
+            if target != old_target:
+                self._remove_listener(old_target, prop, listener_function)
+                self.listener_objects[listener_key] = target
+                if target is not None:
+                    try:
+                        self._add_listener(target, prop, listener_function)
+                        listener_function()
+                    except Exception as e:
+                        # Not all tracks have all properties, e.g. group tracks can't be armed
+                        self.logger.warning("Couldn't listen for %s %s, property %s: %s" %
+                                            (self.class_identifier, str(params), prop, e))
 
     def _clear_listeners(self):
         """

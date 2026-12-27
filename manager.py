@@ -102,7 +102,16 @@ class Manager(ControlSurface):
                 abletonosc.MidiMapHandler(self),
             ]
 
+        self.song.add_tracks_listener(self.move_listeners)
+        self.song.add_scenes_listener(self.move_listeners)
+
+    def move_listeners(self):
+        for handler in self.handlers:
+            handler.move_listeners()
+
     def clear_api(self):
+        self.song.remove_tracks_listener(self.move_listeners)
+        self.song.remove_scenes_listener(self.move_listeners)
         self.osc_server.clear_handlers()
         for handler in self.handlers:
             handler.clear_api()
@@ -144,6 +153,8 @@ class Manager(ControlSurface):
         logger.info("Disconnecting...")
         self.stop_logging()
         self.osc_server.shutdown()
+        if self.handlers:
+            self.clear_api()
         super().disconnect()
 
     def build_midi_map(self, midi_map_handle):

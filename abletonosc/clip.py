@@ -202,6 +202,10 @@ class ClipHandler(AbletonOSCHandler):
 
         self.osc_server.add_handler("/live/clips/unfilter", clips_unfilter_handler)
 
+    def _find_target(self, prop, params: Tuple):
+        track_index, clip_index = int(params[0]), int(params[1])
+        return self.song.tracks[track_index].clip_slots[clip_index].clip
+
     def _build_clip_name_cache(self):
         regex = "([_-])([A-G][A-G#b1-9-]*)$"
         for track_index, track in enumerate(self.song.tracks):

@@ -87,7 +87,7 @@ class TrackHandler(AbletonOSCHandler):
             self.osc_server.add_handler("/live/track/start_listen/%s" % prop,
                                         create_track_callback(self._start_mixer_listen, prop, include_track_id=True))
             self.osc_server.add_handler("/live/track/stop_listen/%s" % prop,
-                                        create_track_callback(self._stop_mixer_listen, prop, include_track_id=True))
+                                        create_track_callback(self._stop_listen, prop, include_track_id=True))
 
         # Still need to fix these
         # Might want to find a better approach that unifies volume and sends
@@ -242,33 +242,8 @@ class TrackHandler(AbletonOSCHandler):
         return parameter_object.value,
 
     def _start_mixer_listen(self, target, prop, params: Optional[Tuple] = ()) -> None:
-        parameter_object = getattr(target.mixer_device, prop)
-        def property_changed_callback():
-            value = parameter_object.value
-            self.logger.info("Property %s changed of %s %s: %s" % (prop, self.class_identifier, str(params), value))
-            osc_address = "/live/%s/get/%s" % (self.class_identifier, prop)
-            self.osc_server.send(osc_address, (*params, value,))
+        self._start_listen(getattr(target.mixer_device, prop), prop, params)
 
-        listener_key = (prop, tuple(params))
-        if listener_key in self.listener_functions:
-            self._stop_mixer_listen(target, prop, params)
-
-        self.logger.info("Adding listener for %s %s, property: %s" % (self.class_identifier, str(params), prop))
-
-        parameter_object.add_value_listener(property_changed_callback)
-        self.listener_functions[listener_key] = property_changed_callback
-        #--------------------------------------------------------------------------------
-        # Immediately send the current value
-        #--------------------------------------------------------------------------------
-        property_changed_callback()
-
-    def _stop_mixer_listen(self, target, prop, params: Optional[Tuple[Any]] = ()) -> None:
-        parameter_object = getattr(target.mixer_device, prop)
-        listener_key = (prop, tuple(params))
-        if listener_key in self.listener_functions:
-            self.logger.info("Removing listener for %s %s, property %s" % (self.class_identifier, str(params), prop))
-            listener_function = self.listener_functions[listener_key]
-            parameter_object.remove_value_listener(listener_function)
-            del self.listener_functions[listener_key]
-        else:
-            self.logger.warning("No listener function found for property: %s (%s)" % (prop, str(params)))
+    def _find_target(self, prop, params: Tuple):
+        track = self.song.tracks[params[0]]
+        return getattr(track.mixer_device, prop) if prop in ("volume", "panning") else track

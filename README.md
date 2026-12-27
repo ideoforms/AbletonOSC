@@ -31,6 +31,11 @@ Activity logs will be output to a `logs` subdirectory. Logging granularity can b
 AbletonOSC listens for OSC messages on port **11000**, and sends replies on port **11001**. Replies will be sent to the
 same IP as the originating message. When querying properties, OSC wildcard patterns can be used; for example, `/live/clip/get/* 0 0` will query all the properties of track 0, clip 0.
 
+Listeners for tracks, clips, clip slots, device parameters and scenes belong to an index. When tracks or scenes are added, deleted or moved,
+each listener switches to the object that is at its index now, and sends the new value.
+
+Several clients can listen at the same time, if they have different IPs. Each client gets the updates for the listeners that it started, until it stops them.
+
 ## Application API
 
 <details>

@@ -268,15 +268,20 @@ class SongHandler(AbletonOSCHandler):
         #--------------------------------------------------------------------------------
         self.last_song_time = -1.0
         
-        def stop_beat_listener(params: Tuple[Any] = ()):
+        def remove_beat_listener():
             try:
                 self.song.remove_current_song_time_listener(self.current_song_time_changed)
                 self.logger.info("Removing beat listener")
             except:
                 pass
 
+        def stop_beat_listener(params: Tuple[Any] = ()):
+            if not self._remove_client(("beat", ())):
+                remove_beat_listener()
+
         def start_beat_listener(params: Tuple[Any] = ()):
-            stop_beat_listener()
+            remove_beat_listener()
+            self._add_client(("beat", ()))
             self.logger.info("Adding beat listener")
             self.song.add_current_song_time_listener(self.current_song_time_changed)
 
@@ -289,7 +294,7 @@ class SongHandler(AbletonOSCHandler):
         #--------------------------------------------------------------------------------
         if (self.song.current_song_time < self.last_song_time) or \
                 (int(self.song.current_song_time) > int(self.last_song_time)):
-            self.osc_server.send("/live/song/get/beat", (int(self.song.current_song_time),))
+            self._send_to_clients(("beat", ()), "/live/song/get/beat", (int(self.song.current_song_time),))
         self.last_song_time = self.song.current_song_time
 
     def clear_api(self):

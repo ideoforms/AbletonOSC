@@ -67,3 +67,6 @@ class SceneHandler(AbletonOSCHandler):
                 selected_scene.fire_as_selected()
 
         self.osc_server.add_handler("/live/scene/fire_selected", scene_fire_selected)
+
+    def _find_target(self, prop, params: Tuple):
+        return self.song.scenes[int(params[0])]

@@ -42,6 +42,13 @@ class OSCServer:
         self.logger.info("Starting OSC server (local %s, response port %d)",
                          str(self._local_addr), self._response_port)
 
+    @property
+    def client_addr(self) -> Tuple[str, int]:
+        """
+        The address to reply to the client whose message is being handled.
+        """
+        return self._remote_addr
+
     def add_handler(self, address: str, handler: Callable) -> None:
         """
         Add an OSC handler.
@@ -158,9 +165,7 @@ class OSCServer:
                 data, remote_addr = self._socket.recvfrom(65536)
                 #--------------------------------------------------------------------------------
                 # Update the default reply address to the most recent client. Used when
-                # sending (e.g) /live/song/beat messages and listen updates.
-                #
-                # This is slightly ugly and prevents registering listeners from different IPs.
+                # sending (e.g) /live/error messages, and to know who starts or stops a listener.
                 #--------------------------------------------------------------------------------
                 self._remote_addr = (remote_addr[0], OSC_RESPONSE_PORT)
                 self.parse_bundle(data, remote_addr)

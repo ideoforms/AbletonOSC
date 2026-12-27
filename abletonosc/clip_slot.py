@@ -65,3 +65,7 @@ class ClipSlotHandler(AbletonOSCHandler):
             clip_slot.duplicate_clip_to(target_clip_slot)
 
         self.osc_server.add_handler("/live/clip_slot/duplicate_clip_to", create_clip_slot_callback(duplicate_clip_slot))
+
+    def _find_target(self, prop, params: Tuple):
+        track_index, clip_index = int(params[0]), int(params[1])
+        return self.song.tracks[track_index].clip_slots[clip_index]

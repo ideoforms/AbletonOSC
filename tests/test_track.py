@@ -107,3 +107,63 @@ def test_track_listen_playing_slot_index(client):
 
     for track_id, clip_id in itertools.product((0, 1), (0, 1)):
         client.send_message("/live/clip_slot/delete_clip", (track_id, clip_id))
+
+#--------------------------------------------------------------------------------
+# Test track properties - listeners are removed on reload
+#--------------------------------------------------------------------------------
+
+def test_track_volume_listener_reload(client):
+    track_id = 2
+    client.send_message("/live/track/start_listen/volume", [track_id])
+    wait_one_tick()
+    client.send_message("/live/api/reload")
+    wait_one_tick()
+    client.send_message("/live/track/set/volume", [track_id, 0.5])
+    with pytest.raises(RuntimeError):
+        client.await_message("/live/track/get/volume", TICK_DURATION * 2)
+    assert client.query("/live/track/get/volume", [track_id]) == (track_id, 0.5)
+    client.send_message("/live/track/set/volume", [track_id, 1.0])
+    wait_one_tick()
+
+#--------------------------------------------------------------------------------
+# Test track properties - listeners belong to an index, not to a track
+#--------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("prop, first, second, changed", [
+    ("name", "First", "Second", "Changed"),
+    ("volume", 0.25, 0.5, 0.75)
+])
+def test_track_listeners_keep_index(client, prop, first, second, changed):
+    def wait_for_tracks():
+        # Live takes longer than a tick to add or delete a track
+        client.query("/live/song/get/num_tracks", timeout=1.0)
+        wait_one_tick()
+
+    address = "/live/track/get/%s" % prop
+    original_values = [client.query(address, (track_id,))[1] for track_id in (0, 1)]
+    client.send_message("/live/track/set/%s" % prop, (0, first))
+    client.send_message("/live/track/set/%s" % prop, (1, second))
+
+    values = {}
+    client.set_handler(address, lambda address, params: values.update([params]))
+    client.send_message("/live/track/start_listen/%s" % prop, (0,))
+    client.send_message("/live/track/start_listen/%s" % prop, (1,))
+    wait_one_tick()
+    assert values == {0: first, 1: second}
+
+    client.send_message("/live/song/create_midi_track", (0,))
+    wait_for_tracks()
+    assert values[1] == first
+    client.send_message("/live/track/set/%s" % prop, (1, changed))
+    wait_one_tick()
+    assert values[1] == changed
+
+    client.send_message("/live/song/delete_track", (0,))
+    wait_for_tracks()
+    assert values == {0: changed, 1: second}
+
+    client.remove_handler(address)
+    for track_id in (0, 1):
+        client.send_message("/live/track/stop_listen/%s" % prop, (track_id,))
+        client.send_message("/live/track/set/%s" % prop, (track_id, original_values[track_id]))
+    wait_one_tick()

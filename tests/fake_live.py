@@ -30,8 +30,11 @@ class FakeObject:
         changed = self.__dict__[name] != value
         self.__dict__[name] = value
         if changed:
-            for listener in list(self.listeners.get(name, [])):
-                listener()
+            self.notify(name)
+
+    def notify(self, name):
+        for listener in list(self.listeners.get(name, [])):
+            listener()
 
     def __getattr__(self, name):
         match = re.fullmatch("(add|remove)_(.+)_listener", name)
@@ -146,9 +149,11 @@ class Song(FakeObject):
 
     def create_midi_track(self, index):
         self.tracks.insert(len(self.tracks) if index == -1 else index, Track("MIDI", len(self.scenes)))
+        self.notify("tracks")
 
     def delete_track(self, index):
         del self.tracks[index]
+        self.notify("tracks")
 
     def create_scene(self, index):
         index = len(self.scenes) if index == -1 else index
@@ -156,10 +161,12 @@ class Song(FakeObject):
         self.last_scene = index
         for track in self.tracks:
             track.clip_slots.insert(index, ClipSlot(track))
+        self.notify("scenes")
 
     def delete_scene(self, index):
         for clips in [self.scenes] + [track.clip_slots for track in self.tracks]:
             del clips[index]
+        self.notify("scenes")
 
     # Undo and redo only know about adding a scene
     def undo(self):
@@ -187,7 +194,11 @@ class ControlSurface:
     song = property(lambda self: song)
 
     def __init__(self, c_instance):
+        self._c_instance = self
         self.scheduled = []
+
+    def set_session_highlight(self, track_index, scene_index, num_tracks, num_scenes, include_return_tracks):
+        pass
 
     def schedule_message(self, delay, callback):
         self.scheduled.append(callback)

@@ -18,3 +18,10 @@ def test_selected_clip(client):
     client.send_message("/live/view/set/selected_clip", (3, 4))
     rv = client.query("/live/view/get/selected_clip")
     assert rv == (3, 4)
+
+def test_session_highlight(client):
+    client.send_message("/live/view/set/session_highlight", (1, 2, 3, 4))
+    assert client.query("/live/view/get/session_highlight") == (1, 2, 3, 4)
+
+    client.send_message("/live/view/set/session_highlight", (0, 0, 0, 0))
+    assert client.query("/live/view/get/session_highlight") == (-1, -1, -1, -1)

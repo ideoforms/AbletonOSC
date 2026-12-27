@@ -35,6 +35,24 @@ class ViewHandler(AbletonOSCHandler):
             self.song.view.select_device(device)
             return params[0], params[1]
 
+        #--------------------------------------------------------------------------------
+        # Session highlight: the coloured box that shows which clips a controller covers.
+        # Live has no function to query it, so remember it here. All -1 means hidden.
+        #--------------------------------------------------------------------------------
+        self.session_highlight = (-1, -1, -1, -1)
+
+        def get_session_highlight(params: Optional[Tuple] = ()):
+            return self.session_highlight
+
+        def set_session_highlight(params: Optional[Tuple] = ()):
+            track_index, scene_index, num_tracks, num_scenes = [int(param) for param in params]
+            if min(track_index, scene_index) < 0 or min(num_tracks, num_scenes) < 1:
+                self.session_highlight = (-1, -1, -1, -1)
+            else:
+                self.session_highlight = (track_index, scene_index, num_tracks, num_scenes)
+            include_return_tracks = False
+            self.manager._c_instance.set_session_highlight(*self.session_highlight, include_return_tracks)
+
         self.osc_server.add_handler("/live/view/get/selected_scene", get_selected_scene)
         self.osc_server.add_handler("/live/view/get/selected_track", get_selected_track)
         self.osc_server.add_handler("/live/view/get/selected_clip", get_selected_clip)
@@ -43,6 +61,8 @@ class ViewHandler(AbletonOSCHandler):
         self.osc_server.add_handler("/live/view/set/selected_track", set_selected_track)
         self.osc_server.add_handler("/live/view/set/selected_clip", set_selected_clip)
         self.osc_server.add_handler("/live/view/set/selected_device", set_selected_device)
+        self.osc_server.add_handler("/live/view/get/session_highlight", get_session_highlight)
+        self.osc_server.add_handler("/live/view/set/session_highlight", set_session_highlight)
         
         self.osc_server.add_handler('/live/view/start_listen/selected_scene', partial(self._start_listen, self.song.view, "selected_scene", getter=get_selected_scene))
         self.osc_server.add_handler('/live/view/start_listen/selected_track', partial(self._start_listen, self.song.view, "selected_track", getter=get_selected_track))

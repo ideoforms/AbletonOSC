@@ -212,6 +212,8 @@ Represents the view (user interface) of live
 | /live/view/set/selected_track          | track_index              |                          | Set the selected track (first track = 0)                |
 | /live/view/set/selected_clip           | track_index, scene_index |                          | Set the selected clip                                   |
 | /live/view/set/selected_device         | track_index, device_index|                          | Set the selected device (first device = 0)              |
+| /live/view/get/session_highlight       |                          | track_index, scene_index, num_tracks, num_scenes | Query the session highlight (all -1 = hidden) |
+| /live/view/set/session_highlight       | track_index, scene_index, num_tracks, num_scenes | | Show a coloured box around these clips in Session View, as Live does for grid controllers. Counts visible tracks only, so not those in folded groups. Set num_tracks or num_scenes to 0 to hide it |
 | /live/view/start_listen/selected_scene |                          | selected_scene           | Start listening to the selected scene (first scene = 0) |
 | /live/view/start_listen/selected_track |                          | selected_track           | Start listening to selected track (first track = 0)     |
 | /live/view/stop_listen/selected_scene  |                          |                          | Stop listening to the selected scene (first scene = 0)  |

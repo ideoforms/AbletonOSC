@@ -29,7 +29,7 @@ def test_clip_slot_property_listen(client):
     assert client.await_message("/live/clip_slot/get/has_clip", TICK_DURATION * 2) == (0, 0, True)
     client.send_message("/live/clip_slot/delete_clip", [0, 0])
     assert client.await_message("/live/clip_slot/get/has_clip", TICK_DURATION * 2) == (0, 0, False)
-    client.send_message("/live/clip_slot/stop_listen/has_clip", (0,))
+    client.send_message("/live/clip_slot/stop_listen/has_clip", (0, 0))
 
 #--------------------------------------------------------------------------------
 # Test clip slot listeners - these belong to an index, not to a clip slot

@@ -1,3 +1,5 @@
+import pytest
+
 from . import client, wait_one_tick, TICK_DURATION
 
 #--------------------------------------------------------------------------------
@@ -74,6 +76,44 @@ def test_song_listen_tempo(client):
         assert client.await_message("/live/song/get/tempo", TICK_DURATION * 2) == (value,)
 
     client.send_message("/live/song/stop_listen/tempo")
+
+def test_song_listen_num_tracks(client):
+    client.send_message("/live/song/start_listen/num_tracks")
+    assert client.await_message("/live/song/get/num_tracks", TICK_DURATION * 2) == (4,)
+
+    client.send_message("/live/song/create_midi_track", [-1])
+    assert client.await_message("/live/song/get/num_tracks", timeout=1.0) == (5,)
+
+    client.send_message("/live/song/delete_track", [4])
+    assert client.await_message("/live/song/get/num_tracks", timeout=1.0) == (4,)
+
+    client.send_message("/live/song/stop_listen/num_tracks")
+    wait_one_tick()
+    client.send_message("/live/song/create_midi_track", [-1])
+    with pytest.raises(RuntimeError):
+        client.await_message("/live/song/get/num_tracks", TICK_DURATION * 2)
+    client.send_message("/live/song/delete_track", [4])
+    wait_one_tick()
+    wait_one_tick()
+    wait_one_tick()
+
+def test_song_listen_num_scenes(client):
+    client.send_message("/live/song/start_listen/num_scenes")
+    assert client.await_message("/live/song/get/num_scenes", TICK_DURATION * 2) == (8,)
+
+    client.send_message("/live/song/create_scene", [-1])
+    assert client.await_message("/live/song/get/num_scenes", timeout=1.0) == (9,)
+
+    client.send_message("/live/song/delete_scene", [8])
+    assert client.await_message("/live/song/get/num_scenes", timeout=1.0) == (8,)
+
+    client.send_message("/live/song/stop_listen/num_scenes")
+    wait_one_tick()
+    client.send_message("/live/song/create_scene", [-1])
+    with pytest.raises(RuntimeError):
+        client.await_message("/live/song/get/num_scenes", TICK_DURATION * 2)
+    client.send_message("/live/song/delete_scene", [8])
+    wait_one_tick()
 
 #--------------------------------------------------------------------------------
 # Test song properties

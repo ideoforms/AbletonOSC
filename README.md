@@ -159,13 +159,19 @@ for [Live Object Model - Song](https://docs.cycling74.com/max8/vignettes/live_ob
 
 ### Song: Properties of cue points, scenes and tracks
 
-| Address                    | Query params | Response params        | Description                                                                 |
-|:---------------------------|:-------------|:-----------------------|:----------------------------------------------------------------------------|
-| /live/song/get/cue_points  |              | name, time, ...        | Query a list of the song's cue points                                       |
-| /live/song/get/num_scenes  |              | num_scenes             | Query the number of scenes                                                  |
-| /live/song/get/num_tracks  |              | num_tracks             | Query the number of tracks                                                  |
-| /live/song/get/track_names |              | [index_min, index_max] | Query track names (optionally, over a given range)                          |
-| /live/song/get/track_data  |              | [various]              | Query bulk properties of multiple tracks/clips. See below for further info. |
+| Address                            | Query params | Response params        | Description                                                                 |
+|:-----------------------------------|:-------------|:-----------------------|:----------------------------------------------------------------------------|
+| /live/song/get/cue_points          |              | name, time, ...        | Query a list of the song's cue points                                       |
+| /live/song/get/num_scenes          |              | num_scenes             | Query the number of scenes                                                  |
+| /live/song/start_listen/num_scenes |              |                        | Start listening for scene additions, deletions, or reordering               |
+| /live/song/stop_listen/num_scenes  |              |                        | Stop listening for scene list changes                                       |
+| /live/song/get/num_tracks          |              | num_tracks             | Query the number of tracks                                                  |
+| /live/song/start_listen/num_tracks |              |                        | Start listening for track additions, deletions, or reordering               |
+| /live/song/stop_listen/num_tracks  |              |                        | Stop listening for track list changes                                       |
+| /live/song/get/track_names         |              | [index_min, index_max] | Query track names (optionally, over a given range)                          |
+| /live/song/get/track_data          |              | [various]              | Query bulk properties of multiple tracks/clips. See below for further info. |
+
+Listeners started with `/live/song/start_listen/num_tracks` or `/live/song/start_listen/num_scenes` immediately send the current count and emit updates to `/live/song/get/num_tracks` or `/live/song/get/num_scenes` whenever tracks or scenes are added, deleted, or reordered.
 
 
 #### Querying track/clip data in bulk with /live/song/get/track_data

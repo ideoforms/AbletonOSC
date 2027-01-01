@@ -283,6 +283,40 @@ class SongHandler(AbletonOSCHandler):
         self.osc_server.add_handler("/live/song/start_listen/beat", start_beat_listener)
         self.osc_server.add_handler("/live/song/stop_listen/beat", stop_beat_listener)
 
+        #--------------------------------------------------------------------------------
+        # Listeners for /live/song/get/num_tracks and /live/song/get/num_scenes
+        #--------------------------------------------------------------------------------
+        def stop_tracks_listener(params: Tuple[Any] = ()):
+            try:
+                self.song.remove_tracks_listener(self.tracks_changed)
+                self.logger.info("Removing tracks listener")
+            except Exception:
+                pass
+
+        def start_tracks_listener(params: Tuple[Any] = ()):
+            stop_tracks_listener()
+            self.logger.info("Adding tracks listener")
+            self.song.add_tracks_listener(self.tracks_changed)
+            self.tracks_changed()
+
+        def stop_scenes_listener(params: Tuple[Any] = ()):
+            try:
+                self.song.remove_scenes_listener(self.scenes_changed)
+                self.logger.info("Removing scenes listener")
+            except Exception:
+                pass
+
+        def start_scenes_listener(params: Tuple[Any] = ()):
+            stop_scenes_listener()
+            self.logger.info("Adding scenes listener")
+            self.song.add_scenes_listener(self.scenes_changed)
+            self.scenes_changed()
+
+        self.osc_server.add_handler("/live/song/start_listen/num_tracks", start_tracks_listener)
+        self.osc_server.add_handler("/live/song/stop_listen/num_tracks", stop_tracks_listener)
+        self.osc_server.add_handler("/live/song/start_listen/num_scenes", start_scenes_listener)
+        self.osc_server.add_handler("/live/song/stop_listen/num_scenes", stop_scenes_listener)
+
     def current_song_time_changed(self):
         #--------------------------------------------------------------------------------
         # If song has rewound or skipped to next beat, sent a /live/beat message
@@ -292,9 +326,23 @@ class SongHandler(AbletonOSCHandler):
             self.osc_server.send("/live/song/get/beat", (int(self.song.current_song_time),))
         self.last_song_time = self.song.current_song_time
 
+    def tracks_changed(self):
+        self.osc_server.send("/live/song/get/num_tracks", (len(self.song.tracks),))
+
+    def scenes_changed(self):
+        self.osc_server.send("/live/song/get/num_scenes", (len(self.song.scenes),))
+
     def clear_api(self):
         super().clear_api()
         try:
             self.song.remove_current_song_time_listener(self.current_song_time_changed)
         except:
+            pass
+        try:
+            self.song.remove_tracks_listener(self.tracks_changed)
+        except Exception:
+            pass
+        try:
+            self.song.remove_scenes_listener(self.scenes_changed)
+        except Exception:
             pass
